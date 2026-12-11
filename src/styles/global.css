@@ -72,8 +72,10 @@ button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .home-sidebar section + section { margin-top: 33px; }
 .home-sidebar h2 { font-weight: 550; font-size: 14px; margin: 0 0 14px; }
 .author-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.author-avatar { display: block; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.author-avatar { display: block; flex-shrink: 0; border: 1px solid var(--line); border-radius: 0; object-fit: cover; }
 .author-identity h2 { font-size: 18px; margin: 0; line-height: 1.4; }
+.author-role { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+.author-bio { margin: 0 0 12px; color: var(--muted); line-height: 1.8; }
 .author-links { display: flex; gap: 18px; color: var(--accent); font-size: 11px; }
 .sidebar-topics ul { list-style: none; padding: 0; margin: 0; }
 .sidebar-topics li + li { margin-top: 14px; }
