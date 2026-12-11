@@ -76,6 +76,7 @@ button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .author-identity h2 { font-size: 18px; margin: 0; line-height: 1.4; }
 .author-role { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
 .author-bio { margin: 0 0 12px; color: var(--muted); line-height: 1.8; }
+.keep-together { white-space: nowrap; }
 .author-links { display: flex; gap: 18px; color: var(--accent); font-size: 11px; }
 .sidebar-topics ul { list-style: none; padding: 0; margin: 0; }
 .sidebar-topics li + li { margin-top: 14px; }
