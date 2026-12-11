@@ -1,28 +1,30 @@
 import type { Post } from './posts';
 
+const articleText = (post: Post) => [post.data.title, ...(post.data.tags || [])].join(' ');
+
 export const topics = [
   {
     slug: 'shiro',
     title: 'Apache Shiro 漏洞分析',
     description: '认证绕过与 rememberMe 反序列化漏洞。',
-    matches: (post: Post) => post.data.legacyPath.toLowerCase().includes('shiro')
+    matches: (post: Post) => /shiro/i.test(articleText(post))
   },
   {
     slug: 'web-components',
     title: 'Web 组件漏洞分析',
     description: 'Next.js 中间件鉴权与 Vite 文件访问控制。',
-    matches: (post: Post) => /next\.js-|\/Vite-/i.test(post.data.legacyPath)
+    matches: (post: Post) => /\b(?:next\.js|vite)\b/i.test(articleText(post))
   },
   {
     slug: 'ssrf',
     title: 'SSRF 与内网访问',
     description: '基于靶场的 SSRF 复现与内网访问分析。',
-    matches: (post: Post) => post.data.legacyPath.includes('ssrf-vul-for-new')
+    matches: (post: Post) => /ssrf/i.test(articleText(post))
   }
 ];
 
 export function articleSignals(post: Post): { label: string; url: string }[] {
-  const text = `${post.data.title} ${(post.data.tags || []).join(' ')}`;
+  const text = articleText(post);
   const cve = text.match(/CVE-\d{4}-\d{4,7}/i)?.[0].toUpperCase();
   if (cve && !post.data.title.toUpperCase().includes(cve)) {
     return [{ label: cve, url: `/articles/?q=${encodeURIComponent(cve)}` }];
@@ -36,8 +38,6 @@ export function articleSignals(post: Post): { label: string; url: string }[] {
     }));
   }
   if (/ssrf/i.test(text)) return [{ label: 'SSRF', url: '/topics/ssrf/' }];
-  if (/docker/i.test(text)) return [{ label: 'Docker · Linux', url: '/articles/?category=%E5%B7%A5%E5%85%B7%E4%B8%8E%E7%8E%AF%E5%A2%83' }];
-  if (/shellshock/i.test(text)) return [{ label: 'Bash', url: '/articles/?tag=Shellshock' }];
-  if (/vite/i.test(text)) return [{ label: 'Vite', url: '/articles/?tag=vite' }];
-  return [];
+  const tag = post.data.tags?.[0];
+  return tag ? [{ label: tag, url: `/articles/?tag=${encodeURIComponent(tag)}` }] : [];
 }

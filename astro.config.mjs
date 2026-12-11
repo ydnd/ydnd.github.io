@@ -5,6 +5,21 @@ export default defineConfig({
   site: 'https://ydnd.github.io',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
+  vite: {
+    plugins: [{
+      name: 'astro-preview-script-url',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          // Some preview clients send the HTML-escaped script URL literally.
+          if (req.url?.includes('.astro?astro&amp;type=script&amp;index=')) {
+            req.url = req.url.replaceAll('&amp;', '&');
+          }
+          next();
+        });
+      }
+    }]
+  },
   markdown: {
     processor: satteri({
       hastPlugins: [{

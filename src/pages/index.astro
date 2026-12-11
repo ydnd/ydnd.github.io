@@ -4,16 +4,19 @@ import PostRow from '../components/PostRow.astro';
 import { getPosts, categories, dateLabel, categoryLabel } from '../lib/posts';
 import { topics } from '../lib/topics';
 const posts = await getPosts();
-const featured = posts.find(post => post.data.legacyPath.includes('/next.js-'));
+const pinnedPath = '/2026/12/10/cve-2026-142748-nemesiis/';
+const featured = posts.find(post => post.data.legacyPath === pinnedPath);
+if (pinnedPath && !featured) throw new Error(`首页置顶找不到文章，请核对 legacyPath：${pinnedPath}`);
+const featuredTag = featured?.data.tags?.[0];
 ---
 <Base>
   <div class="wrap home-layout">
     <section class="home-posts" aria-labelledby="posts-title">
       {featured && <article class="pinned-article" aria-label="置顶文章">
-        <div class="pinned-meta"><span class="pin-label">置顶</span><span>漏洞分析</span><time datetime={featured.data.date.toISOString()}>{dateLabel(featured.data.date)}</time></div>
+        <div class="pinned-meta"><span class="pin-label">置顶</span><span>{categoryLabel(featured.data.categories)}</span><time datetime={featured.data.date.toISOString()}>{dateLabel(featured.data.date)}</time></div>
         <h2><a href={featured.data.legacyPath}>{featured.data.title}</a></h2>
-        <p>Next.js 中间件鉴权绕过的复现过程与源码分析。</p>
-        <a class="pinned-cve" href="/articles/?tag=CVE-2025-29927">CVE-2025-29927</a>
+        <p>{featured.data.description}</p>
+        {featuredTag && <a class="pinned-cve" href={`/articles/?tag=${encodeURIComponent(featuredTag)}`}>{featuredTag}</a>}
       </article>}
       <div class="section-heading"><h1 id="posts-title">最新文章</h1><a href="/articles/">全部 {posts.length} 篇</a></div>
       {posts.map(post => <PostRow post={post} />)}
