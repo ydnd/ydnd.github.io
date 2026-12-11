@@ -71,11 +71,9 @@ button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .home-sidebar { border-left: 1px solid var(--line); padding-left: 26px; align-self: start; position: sticky; top: 35px; font-size: 12px; }
 .home-sidebar section + section { margin-top: 33px; }
 .home-sidebar h2 { font-weight: 550; font-size: 14px; margin: 0 0 14px; }
-.home-sidebar p { color: var(--muted); font-size: 12px; line-height: 1.95; margin: 0 0 12px; }
-.author-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 17px; }
-.author-monogram { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; font: 16px var(--mono); color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.author-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.author-avatar { display: block; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
 .author-identity h2 { font-size: 18px; margin: 0; line-height: 1.4; }
-.author-identity > div > span { font-size: 10px; color: var(--muted); }
 .author-links { display: flex; gap: 18px; color: var(--accent); font-size: 11px; }
 .sidebar-topics ul { list-style: none; padding: 0; margin: 0; }
 .sidebar-topics li + li { margin-top: 14px; }
