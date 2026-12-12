@@ -39,5 +39,7 @@ export function articleSignals(post: Post): { label: string; url: string }[] {
   }
   if (/ssrf/i.test(text)) return [{ label: 'SSRF', url: '/topics/ssrf/' }];
   const tag = post.data.tags?.[0];
-  return tag ? [{ label: tag, url: `/articles/?tag=${encodeURIComponent(tag)}` }] : [];
+  if (!tag) return [];
+  const label = /^docker/i.test(tag) ? 'Docker' : tag === 'vite' ? 'Vite' : tag === 'linux' ? 'Linux' : tag;
+  return [{ label, url: `/articles/?tag=${encodeURIComponent(tag)}` }];
 }

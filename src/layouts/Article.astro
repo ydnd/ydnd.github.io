@@ -1,23 +1,61 @@
 ---
 import Base from './Base.astro';
+import ImageViewer from '../components/ImageViewer.astro';
 import { dateLabel, readingTime, categoryLabel, type Post } from '../lib/posts';
-interface Props { post: Post; headings: { depth: number; slug: string; text: string }[]; related: Post[]; }
-const { post, headings, related } = Astro.props;
-const toc = headings.filter(h => h.depth <= 3);
+type Heading = { depth: number; slug: string; text: string };
+interface Props { post: Post; headings: Heading[]; previous?: Post; next?: Post; }
+const { post, headings, previous, next } = Astro.props;
+const firstHeading = post.body?.trimStart().match(/^#{1,3}\s+(.+)/)?.[1].replaceAll('**', '').trim();
+const hasTitle = firstHeading !== undefined && (firstHeading === post.data.title || firstHeading === post.data.originalHeading);
+const toc = headings.filter((h, index) => h.depth <= 3 && !(index === 0 && hasTitle));
+const groups: { heading: Heading; children: Heading[] }[] = [];
+for (const heading of toc) {
+  const parent = groups.at(-1);
+  if (parent && heading.depth > parent.heading.depth) parent.children.push(heading);
+  else groups.push({ heading, children: [] });
+}
+const updated = post.data.updated;
 ---
 <Base title={post.data.title} description={post.data.description} article>
   <div class="reading-progress" aria-hidden="true"><span id="reading-progress-fill"></span></div>
   <div class="wrap article-page"><a class="breadcrumb" href="/articles/">← 返回文章归档</a>
     <header class="article-header">
       <h1>{post.data.title}</h1>
-      <div class="article-meta"><span>IE</span><span>·</span><time datetime={post.data.date.toISOString()}>{dateLabel(post.data.date)}</time><span>·</span><a href={`/articles/?category=${encodeURIComponent(post.data.categories)}`}>{categoryLabel(post.data.categories)}</a><span>·</span><span>{readingTime(post)} 分钟阅读</span></div>
+      <div class="article-meta">
+        <a href="/about/">IE</a><span>·</span>
+        <time datetime={post.data.date.toISOString()}>{dateLabel(post.data.date)}</time>
+        {updated && updated > post.data.date && <time datetime={updated.toISOString()}>更新于 {dateLabel(updated)}</time>}
+        <span>·</span><a href={`/articles/?category=${encodeURIComponent(post.data.categories)}`}>{categoryLabel(post.data.categories)}</a>
+        <span>·</span><span>{readingTime(post)} 分钟阅读</span>
+      </div>
       <div class="article-tags">{post.data.tags?.map(tag => <a href={`/articles/?tag=${encodeURIComponent(tag)}`}>#{tag}</a>)}</div>
     </header>
-    <div class="article-grid"><div><article class="prose" id="article-body"><slot /></article><div class="article-license"><span>作者 IE · CC BY 4.0</span><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">转载时请注明出处</a></div></div>
-      <aside class="toc"><details open><summary>目录</summary><nav aria-label="文章目录">{toc.map(h => <a class:list={['toc-link', { nested: h.depth === 3 }]} href={`#${h.slug}`}>{h.text}</a>)}</nav></details><a class="toc-back" href="#main">回到顶部 ↑</a></aside>
+    <div class="article-grid">
+      <div>
+        <article class:list={['prose', { 'has-original-title': hasTitle }]} id="article-body"><slot /></article>
+        <div class="article-license"><span>作者 IE · CC BY 4.0</span><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">转载时请注明出处</a></div>
+        <nav class="article-neighbors" aria-label="按发布时间阅读">
+          {previous && <a rel="prev" href={previous.data.legacyPath}><span>← 上一篇</span>{previous.data.title}</a>}
+          {next && <a rel="next" href={next.data.legacyPath}><span>下一篇 →</span>{next.data.title}</a>}
+        </nav>
+      </div>
+      {groups.length > 0 && <aside class="toc">
+        <details open>
+          <summary>目录</summary>
+          <nav aria-label="文章目录">
+            {groups.map(({ heading, children }) => children.length ? (
+              <details class="toc-group" open={toc.length <= 14}>
+                <summary><a class="toc-link" href={`#${heading.slug}`}>{heading.text}</a></summary>
+                {children.map(h => <a class="toc-link nested" href={`#${h.slug}`}>{h.text}</a>)}
+              </details>
+            ) : <a class="toc-link" href={`#${heading.slug}`}>{heading.text}</a>)}
+          </nav>
+        </details>
+        <a class="toc-back" href="#main">回到顶部 ↑</a>
+      </aside>}
     </div>
-    {related.length > 0 && <section class="related-section"><h2>其他文章</h2><ul>{related.map(p => <li><a href={p.data.legacyPath}>{p.data.title}</a><time>{dateLabel(p.data.date)}</time></li>)}</ul></section>}
   </div>
+  <ImageViewer />
   <script>
     for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
       const button = document.createElement('button'); button.className = 'code-copy'; button.textContent = '复制'; button.setAttribute('aria-label', '复制代码');
@@ -29,8 +67,31 @@ const toc = headings.filter(h => h.depth <= 3);
     const progress = () => { const start = body.offsetTop; const total = Math.max(1, body.offsetHeight - innerHeight); fill.style.width = `${Math.max(0, Math.min(100, (scrollY - start) / total * 100))}%`; };
     addEventListener('scroll', progress, { passive: true }); addEventListener('resize', progress); progress();
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc-link')];
-    const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) links.forEach(a => a.classList.toggle('active', decodeURIComponent(a.hash.slice(1)) === entry.target.id)); }, { rootMargin: '-10% 0px -65% 0px' });
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const link of links) {
+          const active = decodeURIComponent(link.hash.slice(1)) === entry.target.id;
+          link.classList.toggle('active', active);
+          if (active) link.closest<HTMLDetailsElement>('.toc-group')?.setAttribute('open', '');
+        }
+      }
+    }, { rootMargin: '-10% 0px -65% 0px' });
     document.querySelectorAll('.prose h1[id], .prose h2[id], .prose h3[id]').forEach(h => observer.observe(h));
-    if (matchMedia('(max-width: 900px)').matches) document.querySelector('.toc details')?.removeAttribute('open');
+    const compact = matchMedia('(max-width: 780px)');
+    const outline = document.querySelector<HTMLDetailsElement>('.toc > details');
+    if (outline && compact.matches) outline.open = false;
+    for (const link of links) link.addEventListener('click', () => {
+      if (outline && compact.matches) outline.open = false;
+    });
+    for (const heading of body.querySelectorAll('h1,h2,h3')) {
+      if (!/^(?:[\d.、]+\s*)?(参考(?:资料|链接|文献|文章)|references)\s*$/i.test(heading.textContent?.trim() ?? '')) continue;
+      heading.classList.add('reference-title');
+      let item = heading.nextElementSibling;
+      while (item && item.matches('p,ol,ul')) {
+        item.classList.add('reference-item');
+        item = item.nextElementSibling;
+      }
+    }
   </script>
 </Base>

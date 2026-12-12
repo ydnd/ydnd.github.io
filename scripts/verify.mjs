@@ -34,10 +34,24 @@ const rss = fs.readFileSync(path.join(root, 'rss.xml'), 'utf8');
 const postCount = fs.readdirSync('src/content/posts').filter(f => f.endsWith('.md')).length;
 assert.equal([...rss.matchAll(/<item>/g)].length, postCount, 'RSS contains all published articles');
 const aboutPath = '/2025/06/01/About-me/';
+const profile = fs.readFileSync(path.join(root, 'about/index.html'), 'utf8');
+assert.ok(profile.includes(`href="${aboutPath}"`), 'Profile links to the original personal article');
+assert.doesNotMatch(profile, /http-equiv="refresh"/i);
+const research = fs.readFileSync(path.join(root, 'research/index.html'), 'utf8');
+assert.ok(research.includes('href="/topics/"'), 'Research page links to topics');
 for (const file of ['index.html', 'articles/index.html']) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
   const rows = [...html.matchAll(/<article class="post-row"[\s\S]*?<\/article>/g)];
-  assert.ok(rows.some(row => row[0].includes(aboutPath)), `About Me is visible in article list: ${file}`);
+  if (file === 'index.html') {
+    const pinned = html.match(/<article class="pinned-article"[\s\S]*?<\/article>/);
+    const homePosts = pinned ? [pinned, ...rows] : rows;
+    const urls = homePosts.map(row => row[0].match(/<h2><a href="([^"]+)"/)[1]);
+    assert.equal(new Set(urls).size, urls.length, 'No repeated home articles');
+    assert.equal(rows.length, Math.min(6, postCount - Number(!!pinned)), 'Recent articles on homepage');
+  } else {
+    assert.equal(rows.length, postCount, 'Archive includes all posts');
+    assert.ok(rows.some(row => row[0].includes(aboutPath)), 'Personal article stays in the archive');
+  }
   const data = html.match(/<script id="search-data"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(JSON.parse(data[1]).some(post => post.url === aboutPath), `About Me is searchable: ${file}`);
 }

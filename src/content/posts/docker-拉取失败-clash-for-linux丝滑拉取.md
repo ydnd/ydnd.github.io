@@ -1,5 +1,6 @@
 ---
-title: "docker 拉取失败&clash_for_linux丝滑拉取"
+title: "Linux 环境下 Docker 镜像拉取与代理配置"
+originalHeading: "docker 拉取失败???&clash_for_linux丝滑拉取"
 date: "2025-05-19"
 categories: 工具与环境
 tags:

@@ -8,6 +8,7 @@ const pinnedPath = '/2026/12/10/cve-2026-142748-nemesiis/';
 const featured = posts.find(post => post.data.legacyPath === pinnedPath);
 if (pinnedPath && !featured) throw new Error(`首页置顶找不到文章，请核对 legacyPath：${pinnedPath}`);
 const featuredTag = featured?.data.tags?.[0];
+const recent = posts.filter(post => post.id !== featured?.id).slice(0, 6);
 ---
 <Base>
   <div class="wrap home-layout">
@@ -19,7 +20,8 @@ const featuredTag = featured?.data.tags?.[0];
         {featuredTag && <a class="pinned-cve" href={`/articles/?tag=${encodeURIComponent(featuredTag)}`}>{featuredTag}</a>}
       </article>}
       <div class="section-heading"><h1 id="posts-title">最新文章</h1><a href="/articles/">全部 {posts.length} 篇</a></div>
-      {posts.map(post => <PostRow post={post} />)}
+      {recent.map(post => <PostRow post={post} />)}
+      <a class="archive-more" href="/articles/">查看全部文章 <span aria-hidden="true">→</span></a>
     </section>
     <aside class="home-sidebar">
       <section>
@@ -30,8 +32,8 @@ const featuredTag = featured?.data.tags?.[0];
             <p class="author-role">渗透测试工程师</p>
           </div>
         </div>
-        <p class="author-bio">研究漏洞原理与 <span class="keep-together">Web3 安全。</span></p>
-        <div class="author-links"><a href="/2025/06/01/About-me/">关于我</a><a href="https://github.com/ydnd" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+        <p class="author-bio">从事网络安全攻防与应急响应，近期关注 Web3 安全。</p>
+        <div class="author-links"><a href="/about/">关于我</a><a href="https://github.com/ydnd" target="_blank" rel="noopener noreferrer">GitHub</a></div>
       </section>
       <section class="sidebar-topics">
         <h2><a href="/topics/">研究专题</a></h2>

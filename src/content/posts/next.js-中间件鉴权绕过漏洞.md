@@ -1,5 +1,6 @@
 ---
-title: "next.js-中间件鉴权绕过漏洞"
+title: "Next.js 中间件鉴权机制分析"
+originalHeading: "Next.js 中间件鉴权绕过漏洞"
 date: "2025-04-10"
 categories: 安全研究
 tags:

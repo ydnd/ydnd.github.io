@@ -1,0 +1,116 @@
+<dialog id="image-viewer" aria-label="查看文章图片">
+  <div class="viewer-controls">
+    <button type="button" data-action="out" aria-label="缩小">−</button>
+    <button type="button" data-action="reset" title="恢复适合窗口的大小">100%</button>
+    <button type="button" data-action="in" aria-label="放大">+</button>
+    <button type="button" data-action="close" aria-label="关闭图片">×</button>
+  </div>
+  <div class="viewer-stage"><img alt="" draggable="false" /></div>
+</dialog>
+
+<style>
+  dialog {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    border: 0; padding: 0; background: transparent; color: white; overflow: hidden;
+  }
+  dialog::backdrop { background: rgb(10 13 17 / 92%); }
+  :global(html:has(#image-viewer[open])) { overflow: hidden; }
+  .viewer-stage { display: grid; place-items: center; height: 100%; overflow: hidden; touch-action: none; }
+  .viewer-stage img { max-width: 94vw; max-height: 83dvh; user-select: none; cursor: zoom-in; }
+  .viewer-controls {
+    position: absolute; z-index: 1; top: 12px; right: 12px; display: flex;
+    border: 1px solid #ffffff40; border-radius: 4px; background: #16191deb;
+  }
+  button { padding: 0; width: 44px; height: 42px; font: 21px/1 var(--sans); }
+  button:enabled:hover { background: #ffffff20; }
+  button:disabled { opacity: .35; cursor: default; }
+  button[data-action="reset"] { font: 13px/1 var(--mono); width: 60px; }
+  button[data-action="close"] { border-left: 1px solid #ffffff40; }
+</style>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('#image-viewer')!;
+  const picture = viewer.querySelector('img')!;
+  const stage = viewer.querySelector<HTMLElement>('.viewer-stage')!;
+  const smaller = viewer.querySelector<HTMLButtonElement>('[data-action="out"]')!;
+  const larger = viewer.querySelector<HTMLButtonElement>('[data-action="in"]')!;
+  const reset = viewer.querySelector<HTMLButtonElement>('[data-action="reset"]')!;
+  const maxScale = 6;
+  let scale = 1;
+  let x = 0;
+  let y = 0;
+  let drag: { startX: number; startY: number; x: number; y: number } | undefined;
+
+  function render() {
+    const limitX = Math.max(0, (picture.offsetWidth * scale - stage.clientWidth) / 2);
+    const limitY = Math.max(0, (picture.offsetHeight * scale - stage.clientHeight) / 2);
+    x = Math.min(limitX, Math.max(-limitX, x));
+    y = Math.min(limitY, Math.max(-limitY, y));
+    picture.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    picture.style.cursor = scale > 1 ? 'grab' : 'zoom-in';
+    reset.textContent = Math.round(scale * 100) + '%';
+    smaller.disabled = scale === 1;
+    larger.disabled = scale === maxScale;
+  }
+
+  function zoom(value: number, cx = 0, cy = 0) {
+    const next = Math.min(maxScale, Math.max(1, value));
+    x = cx + (x - cx) * next / scale;
+    y = cy + (y - cy) * next / scale;
+    scale = next;
+    render();
+  }
+
+  for (const image of document.querySelectorAll<HTMLImageElement>('.prose img')) {
+    if (image.closest('a, button')) continue;
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    image.setAttribute('aria-label', '放大查看' + (image.alt || '图片'));
+    image.setAttribute('aria-haspopup', 'dialog');
+    const open = () => {
+      picture.src = image.currentSrc || image.src;
+      picture.alt = image.alt;
+      viewer.showModal();
+      zoom(1);
+    };
+    image.addEventListener('click', open);
+    image.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+    });
+  }
+
+  smaller.addEventListener('click', () => zoom(scale / 1.4));
+  larger.addEventListener('click', () => zoom(scale * 1.4));
+  reset.addEventListener('click', () => zoom(1));
+  viewer.querySelector('[data-action="close"]')!.addEventListener('click', () => viewer.close());
+  viewer.addEventListener('close', () => { drag = undefined; picture.removeAttribute('src'); });
+  viewer.addEventListener('keydown', e => {
+    if (e.key === '+' || e.key === '=') zoom(scale * 1.4);
+    if (e.key === '-') zoom(scale / 1.4);
+    if (e.key === '0') zoom(1);
+  });
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom(scale * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - stage.clientWidth / 2, e.clientY - stage.clientHeight / 2);
+  }, { passive: false });
+  stage.addEventListener('click', e => {
+    if (e.target === stage) viewer.close();
+    else if (scale === 1) zoom(2);
+  });
+  picture.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || scale <= 1) return;
+    drag = { startX: e.clientX, startY: e.clientY, x, y };
+    picture.setPointerCapture(e.pointerId);
+  });
+  picture.addEventListener('pointermove', e => {
+    if (!drag || !picture.hasPointerCapture(e.pointerId)) return;
+    x = drag.x + e.clientX - drag.startX;
+    y = drag.y + e.clientY - drag.startY;
+    render();
+  });
+  picture.addEventListener('lostpointercapture', () => { drag = undefined; });
+  window.addEventListener('resize', () => { if (viewer.open) render(); });
+</script>

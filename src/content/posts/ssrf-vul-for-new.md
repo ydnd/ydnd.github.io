@@ -1,5 +1,6 @@
 ---
-title: "ssrf-vul-for-new"
+title: "SSRF 安全分析与靶场实践"
+originalHeading: "SSRF打穿内网"
 date: "2025-04-03"
 categories: 实验记录
 tags:

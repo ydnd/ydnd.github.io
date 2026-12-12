@@ -1,0 +1,64 @@
+---
+import Base from '../../layouts/Base.astro';
+import { dateLabel, getPosts } from '../../lib/posts';
+
+const posts = await getPosts();
+const sections = [
+  { id: 'analysis', heading: '公开漏洞复现与分析', category: '安全研究' },
+  { id: 'competitions', heading: '比赛经历', category: 'CTF' }
+];
+---
+<Base title="研究成果" description="IE 的公开漏洞复现、源码分析和 CTF 比赛经历。">
+  <div class="wrap research-page">
+    <header class="page-heading">
+      <h1>研究成果</h1>
+      <nav class="research-links" aria-label="研究成果导览">
+        {sections.filter(s => posts.some(post => post.data.categories === s.category)).map(s =>
+          <a href={`#${s.id}`}>{s.heading}</a>)}
+        <a href="/topics/">按研究专题浏览 →</a>
+      </nav>
+    </header>
+    {sections.map(section => {
+      const entries = posts.filter(post => post.data.categories === section.category);
+      return entries.length > 0 && (
+        <section class="research-group" id={section.id}>
+          <h2>{section.heading}</h2>
+          <ul>
+            {entries.map(({ data }) => (
+              <li>
+                <time datetime={data.date.toISOString()}>{dateLabel(data.date)}</time>
+                <div>
+                  <h3><a href={data.legacyPath}>{data.title}</a></h3>
+                  {data.competitionResult && <p class="competition-result">{data.competitionResult}</p>}
+                  <p>{data.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    })}
+  </div>
+</Base>
+
+<style>
+  .research-page { max-width: 990px; padding-bottom: 54px; }
+  .research-links { display: flex; flex-wrap: wrap; gap: 9px 25px; margin-top: 14px; color: var(--accent); font-size: 14px; }
+  .research-links a:last-child { margin-left: auto; }
+  .research-group { border-top: 1px solid var(--line); padding-block: 30px 38px; }
+  h2 { font-size: 19px; font-weight: 600; margin: 0 0 20px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 115px 1fr; gap: 20px; }
+  li + li { margin-top: 24px; }
+  time { font: 14px/2.15 var(--mono); color: var(--muted); }
+  h3 { font-size: 18px; font-weight: 550; margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
+  p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+  .competition-result { color: var(--accent); font-weight: 550; }
+  @media (max-width: 640px) {
+    li { grid-template-columns: 1fr; gap: 3px; }
+    time, .research-links { font-size: 13px; }
+    .research-links a:last-child { margin-left: 0; }
+    .research-group { padding-block: 24px; }
+    h3 { font-size: 17px; }
+  }
+</style>

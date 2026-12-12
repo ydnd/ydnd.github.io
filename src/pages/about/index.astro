@@ -1,4 +1,51 @@
 ---
-import LegacyRedirect from '../../components/LegacyRedirect.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts, isAbout } from '../../lib/posts';
+const posts = await getPosts();
+const story = posts.find(isAbout);
+const focus = '从事网络安全攻防与应急响应，近期关注 Web3 安全。';
 ---
-<LegacyRedirect target="/2025/06/01/About-me/" />
+<Base title="关于我" description={focus}>
+  <div class="wrap profile-page">
+    <header class="profile-head">
+      <img src="/avatar.webp" width="88" height="88" alt="" />
+      <div>
+        <h1>IEeee <a href="https://github.com/ydnd">@ydnd</a></h1>
+        <p>渗透测试工程师</p>
+      </div>
+    </header>
+    <section class="profile-intro">
+      <h2 class="sr-only">关于我</h2>
+      <p>{focus}</p>
+    </section>
+    <nav class="profile-links" aria-label="个人经历与研究成果">
+      {story && <a class="story-link" href={story.data.legacyPath}>个人经历 <span aria-hidden="true">→</span></a>}
+      <a class="story-link" href="/research/">研究成果与比赛经历 <span aria-hidden="true">→</span></a>
+    </nav>
+    <section class="profile-section">
+      <h2>联系我</h2>
+      <a class="story-link" href="https://github.com/ydnd">GitHub · @ydnd ↗</a>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .profile-page { max-width: 800px; padding-block: 52px 68px; }
+  .profile-head { display: flex; align-items: center; gap: 24px; margin-bottom: 32px; }
+  .profile-head img { object-fit: cover; border: 1px solid var(--line); }
+  h1 { font-size: 30px; line-height: 1.45; margin: 0; }
+  h1 a { color: var(--muted); font-size: 16px; font-weight: 400; margin-left: 6px; }
+  .profile-head p { color: var(--muted); margin: 4px 0 0; }
+  .profile-intro { font-size: 17px; line-height: 1.95; }
+  .profile-intro p { margin: 0 0 15px; }
+  .story-link { font-size: 15px; color: var(--accent); }
+  .profile-section { border-top: 1px solid var(--line); margin-top: 34px; padding-top: 25px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .profile-links { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 24px; }
+  @media (max-width: 540px) {
+    .profile-page { padding-block: 32px 46px; }
+    .profile-head { gap: 16px; margin-bottom: 24px; }
+    .profile-head img { width: 72px; height: 72px; }
+    .profile-intro { font-size: 16px; }
+  }
+</style>
